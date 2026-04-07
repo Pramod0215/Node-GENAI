@@ -9,8 +9,9 @@ interface ProtectedRouteProps {
 
 const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, requiredRoles }) => {
   const { isAuthenticated, user, isLoading } = useAuth();
+  console.log('ProtectedRoute - isAuthenticated:', isAuthenticated, 'user:', user, 'isLoading:', isLoading);
 
-  if (isLoading) {
+  if (!isLoading) {
     return (
       <div className="flex items-center justify-center h-screen">
         <div className="text-center">

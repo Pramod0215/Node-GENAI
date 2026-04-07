@@ -6,6 +6,7 @@ export const authService = {
     const response = await apiClient.post('/auth/login', credentials);
     const { token, user } = response.data;
     localStorage.setItem('authToken', token);
+    localStorage.setItem('authUser', JSON.stringify(user));
     return { token, user };
   },
 
@@ -13,12 +14,14 @@ export const authService = {
     const response = await apiClient.post('/auth/signup', data);
     const { token, user } = response.data;
     localStorage.setItem('authToken', token);
+    localStorage.setItem('authUser', JSON.stringify(user));
     return { token, user };
   },
 
   async logout(): Promise<void> {
     await apiClient.post('/auth/logout');
     localStorage.removeItem('authToken');
+    localStorage.removeItem('authUser');
   },
 
   async getProfile(): Promise<User> {
@@ -28,6 +31,11 @@ export const authService = {
 
   getToken(): string | null {
     return localStorage.getItem('authToken');
+  },
+
+  getUser(): User | null {
+    const userStr = localStorage.getItem('authUser');
+    return userStr ? JSON.parse(userStr) : null;
   },
 
   isAuthenticated(): boolean {

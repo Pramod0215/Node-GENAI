@@ -14,13 +14,13 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   useEffect(() => {
     // Check if user is already logged in
-    const checkAuth = async () => {
+    const checkAuth = () => {
       if (authService.isAuthenticated()) {
-        try {
-          const profile = await authService.getProfile();
-          setUser(profile);
-        } catch (error) {
-          console.error('Failed to fetch user profile:', error);
+        const storedUser = authService.getUser();
+        if (storedUser) {
+          setUser(storedUser);
+        } else {
+          // If no stored user, logout
           authService.logout();
         }
       }

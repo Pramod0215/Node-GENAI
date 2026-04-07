@@ -6,7 +6,7 @@ const { validate, registerSchema, loginSchema, updateProfileSchema } = require('
 const router = express.Router();
 
 // Public routes
-router.post('/register', validate(registerSchema), authController.register);
+router.post('/signup', validate(registerSchema), authController.register);
 router.post('/login', validate(loginSchema), authController.login);
 
 // Protected routes
