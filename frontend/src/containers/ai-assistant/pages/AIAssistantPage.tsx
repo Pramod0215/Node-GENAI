@@ -6,8 +6,10 @@ import { generateId } from '@/utils/helpers';
 const AIAssistantPage: React.FC = () => {
   const [inputValue, setInputValue] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [streamingMessage, setStreamingMessage] = useState('');
   const { messages, addMessage } = useAIAssistant();
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const wsRef = useRef<WebSocket | null>(null);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -15,11 +17,66 @@ const AIAssistantPage: React.FC = () => {
 
   useEffect(() => {
     scrollToBottom();
-  }, [messages]);
+  }, [messages, streamingMessage]);
 
-  const handleSendMessage = async (e: React.FormEvent) => {
+  useEffect(() => {
+    // Establish WebSocket connection
+    const ws = new WebSocket('ws://localhost:8082');
+    wsRef.current = ws;
+
+    ws.onopen = () => {
+      console.log('WebSocket connected');
+    };
+
+    ws.onmessage = (event) => {
+      try {
+        const data = JSON.parse(event.data);
+        if (data.chunk) {
+          // Streaming chunk - append to streaming message
+          setStreamingMessage(prev => prev + data.chunk);
+        } else if (data.answer === 'END') {
+          // End of streaming - add as final message
+          if (streamingMessage) {
+            const aiMessage = {
+              id: generateId(),
+              sender: 'assistant' as const,
+              content: streamingMessage,
+              timestamp: new Date().toISOString(),
+            };
+            addMessage(aiMessage);
+          }
+          setStreamingMessage('');
+          setIsLoading(false);
+        } else if (data.error) {
+          console.error('Server error:', data.error);
+          setStreamingMessage('');
+          setIsLoading(false);
+        }
+      } catch (error) {
+        console.error('Error parsing WebSocket message:', error);
+        setStreamingMessage('');
+        setIsLoading(false);
+      }
+    };
+
+    ws.onclose = () => {
+      console.log('WebSocket disconnected');
+    };
+
+    ws.onerror = (error) => {
+      console.error('WebSocket error:', error);
+      setStreamingMessage('');
+      setIsLoading(false);
+    };
+
+    return () => {
+      ws.close();
+    };
+  }, [addMessage, streamingMessage]);
+
+  const handleSendMessage = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!inputValue.trim()) return;
+    if (!inputValue.trim() || !wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) return;
 
     // Add user message
     const userMessage = {
@@ -29,29 +86,12 @@ const AIAssistantPage: React.FC = () => {
       timestamp: new Date().toISOString(),
     };
     addMessage(userMessage);
-    setInputValue('');
 
-    // Simulate AI response
+    // Send to WebSocket
+    wsRef.current.send(JSON.stringify({ question: inputValue }));
+    setInputValue('');
     setIsLoading(true);
-    try {
-      // In a real scenario, this would call the API
-      // const response = await aiAssistantService.sendMessage(inputValue);
-      
-      // Simulate AI response delay
-      setTimeout(() => {
-        const aiMessage = {
-          id: generateId(),
-          sender: 'assistant' as const,
-          content: `Thank you for your question. This is a sample response from the AI Assistant. In a real implementation, this would be connected to your AI backend service.`,
-          timestamp: new Date().toISOString(),
-        };
-        addMessage(aiMessage);
-        setIsLoading(false);
-      }, 1000);
-    } catch (error) {
-      console.error('Failed to send message:', error);
-      setIsLoading(false);
-    }
+    setStreamingMessage('');
   };
 
   return (
@@ -101,10 +141,11 @@ const AIAssistantPage: React.FC = () => {
             </div>
           ))
         )}
-        {isLoading && (
+        {isLoading && streamingMessage && (
           <div className="flex justify-start">
             <div className="bg-gray-300 text-gray-800 px-4 py-3 rounded-lg rounded-bl-none">
-              <div className="flex gap-2">
+              <p>{streamingMessage}</p>
+              <div className="flex gap-2 mt-2">
                 <div className="w-2 h-2 bg-gray-600 rounded-full animate-bounce"></div>
                 <div className="w-2 h-2 bg-gray-600 rounded-full animate-bounce delay-100"></div>
                 <div className="w-2 h-2 bg-gray-600 rounded-full animate-bounce delay-200"></div>

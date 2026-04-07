@@ -1,7 +1,7 @@
 const axios = require('axios');
 const { OPENAI_API_KEY } = require('../../config/env');
 const logger = require('../../utils/logger');
-
+console.log('AI Service initialized with OpenAI API Key:', !!OPENAI_API_KEY);
 // In-memory storage for chat sessions (in production, use Redis or database)
 const chatSessions = new Map();
 

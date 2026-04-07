@@ -49,6 +49,7 @@ class AuthService {
 
   // Login user
   async login(email, password) {
+    console.log('Login attempt with email:', email);
     try {
       // Find user and include password for comparison
       const user = await User.findOne({ email }).select('+password');

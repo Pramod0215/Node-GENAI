@@ -4,6 +4,7 @@ import type { LoginCredentials, SignupData, User } from '@/types';
 export const authService = {
   async login(credentials: LoginCredentials): Promise<{ token: string; user: User }> {
     const response = await apiClient.post('/auth/login', credentials);
+    console.log('Login response:', response);
     const { token, user } = response.data?.data ?? response.data;
     localStorage.setItem('authToken', token);
     localStorage.setItem('authUser', JSON.stringify(user));

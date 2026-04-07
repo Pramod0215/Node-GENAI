@@ -30,9 +30,9 @@ class AuthController {
   async login(req, res, next) {
     try {
       const { email, password } = req.body;
-
+      console.log('Login attempt with email:', email);
       const result = await authService.login(email, password);
-
+        console.log('Login successful:', result);
       res.json(
         ApiResponse.success('Login successful', result)
       );
