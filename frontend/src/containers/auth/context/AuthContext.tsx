@@ -1,4 +1,4 @@
-import React, { createContext, useState, useEffect, ReactNode } from 'react';
+import React, { createContext, useState, useEffect,type ReactNode } from 'react';
 import type { User, AuthContextType } from '@/types';
 import { authService } from '../services/authService';
 
@@ -40,7 +40,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   };
 
-  const signup = async (userData) => {
+  const signup = async (userData:any) => {
     setIsLoading(true);
     try {
       const { user } = await authService.signup(userData);

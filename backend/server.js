@@ -1,83 +1,61 @@
-const express = require('express');
-const cors = require('cors');
 require('dotenv').config();
+const app = require('./src/app');
+const connectDB = require('./src/config/db');
+const { PORT } = require('./src/config/env');
+const logger = require('./src/utils/logger');
 
-const app = express();
-const PORT = process.env.PORT || 3000;
+// Connect to MongoDB
+connectDB();
 
-// Middleware
-app.use(cors({
-  origin: process.env.FRONTEND_URL || 'http://localhost:5173',
-  credentials: true,
-}));
-app.use(express.json());
+// Function to find available port
+function findAvailablePort(startPort) {
+  return new Promise((resolve, reject) => {
+    const net = require('net');
+    const server = net.createServer();
 
-// Health check endpoint
-app.get('/api/health', (req, res) => {
-  res.json({ status: 'Hospital Management System API is running' });
-});
+    server.listen(startPort, () => {
+      server.close(() => resolve(startPort));
+    });
 
-// ============= AUTH ENDPOINTS =============
-app.post('/api/auth/login', (req, res) => {
-  const { email, password } = req.body;
-  
-  // TODO: Implement actual login logic with database and JWT
-  // This is a sample response
-  res.json({
-    success: true,
-    token: 'sample-jwt-token',
-    user: {
-      id: '1',
-      email: email || 'user@example.com',
-      firstName: 'John',
-      lastName: 'Doe',
-      role: 'patient',
-      profileImage: null,
-      createdAt: new Date().toISOString(),
-    },
+    server.on('error', () => {
+      // Port is in use, try next port
+      findAvailablePort(startPort + 1).then(resolve).catch(reject);
+    });
   });
-});
+}
 
-app.post('/api/auth/signup', (req, res) => {
-  const { email, firstName, lastName, role, phone } = req.body;
-  
-  // TODO: Implement actual signup logic with database, password hashing, and JWT
-  res.json({
-    success: true,
-    token: 'sample-jwt-token',
-    user: {
-      id: '1',
-      email,
-      firstName,
-      lastName,
-      role,
-      phone,
-      profileImage: null,
-      createdAt: new Date().toISOString(),
-    },
-  });
-});
+// Start server with automatic port finding
+async function startServer() {
+  try {
+    const availablePort = await findAvailablePort(PORT);
+    const server = app.listen(availablePort, () => {
+      logger.info(`Server running on port ${availablePort} in ${process.env.NODE_ENV || 'development'} mode`);
+      console.log(`🚀 Hospital Management System API running on port ${availablePort}`);
+      console.log(`📊 Health check: http://localhost:${availablePort}/health`);
+    });
 
-app.post('/api/auth/logout', (req, res) => {
-  // TODO: Implement logout logic (invalidate token, etc.)
-  res.json({ success: true, message: 'Logged out successfully' });
-});
+    // Handle unhandled promise rejections
+    process.on('unhandledRejection', (err, promise) => {
+      logger.error('Unhandled Promise Rejection:', err.message);
+      // Close server & exit process
+      server.close(() => {
+        process.exit(1);
+      });
+    });
 
-app.get('/api/auth/profile', (req, res) => {
-  // TODO: Verify JWT token and fetch user profile
-  res.json({
-    id: '1',
-    email: 'user@example.com',
-    firstName: 'John',
-    lastName: 'Doe',
-    role: 'patient',
-    phone: '123-456-7890',
-    profileImage: null,
-    createdAt: new Date().toISOString(),
-  });
-});
+    // Handle uncaught exceptions
+    process.on('uncaughtException', (err) => {
+      logger.error('Uncaught Exception:', err.message);
+      process.exit(1);
+    });
 
-// ============= PATIENTS ENDPOINTS =============
+  } catch (error) {
+    logger.error('Failed to start server:', error.message);
+    process.exit(1);
+  }
+}
+
+startServer();
 app.get('/api/patients', (req, res) => {
   // TODO: Fetch all patients from database
   res.json([
