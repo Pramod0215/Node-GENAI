@@ -13,15 +13,19 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    // Check if user is already logged in
-    const checkAuth = () => {
+    const checkAuth = async () => {
       if (authService.isAuthenticated()) {
         const storedUser = authService.getUser();
         if (storedUser) {
           setUser(storedUser);
         } else {
-          // If no stored user, logout
-          authService.logout();
+          try {
+            const profile = await authService.getProfile();
+            setUser(profile);
+            localStorage.setItem('authUser', JSON.stringify(profile));
+          } catch (error) {
+            authService.logout();
+          }
         }
       }
       setIsLoading(false);
